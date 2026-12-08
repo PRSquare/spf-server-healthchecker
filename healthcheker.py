@@ -1,11 +1,15 @@
+import asyncio
+import telegram
+from telegram.helpers import escape_markdown
 import subprocess
 import os
+import sys
 
 JCTL_NO_ENTRIES = '-- No entries --'
 JCTL_STATUS_NO_MATCH = 1
 
-# BOT_TOKEN = os.environ["BOT_TOKEN"]
-# NOTIFIER_BOT_TOKEN = os.environ["NOTIFIER_BOT_TOKEN"]
+BOT_TOKEN = os.environ["BOT_TOKEN"]
+CHAT_ID = os.environ["CHAT_ID"]
 
 LOG_MAX_LINES=10
 
@@ -71,17 +75,25 @@ def danted_ceck_errors(num_lines=10):
         return ''
     return output
 
-def process_messages(messages):
+async def process_messages(messages):
     filtered_messages = list(filter(lambda msg: msg.lvl >= PASS_LOGS, messages))
-    for message in filtered_messages:
-        print(f"{LOG_LVL_STR[message.lvl]}: {message.msg}\n{message.log}")
+    bot = telegram.Bot(BOT_TOKEN)
+    async with bot:
+        message_text = ''
+        for message in filtered_messages:
+            message_text += f"**{LOG_LVL_STR[message.lvl]}**: {escape_markdown(text=message.msg, version=2)}\n"
+            if message.log != '':
+                message_text += f"```\n{escape_markdown(text=message.log, version=2)}\n```\n"
+        if message_text.strip() != '':
+            await bot.send_message(text=message_text.strip(), chat_id=CHAT_ID, parse_mode='MarkdownV2')
+        
     
 
 def check_all():
     messages = []
     try:
         if not nginx_is_running():
-            errLog = logs("nginx", LOG_MAX_LINES)
+            errLog = logs("docker", LOG_MAX_LINES)
             messages.append(LogMessage(LOG_LVL_ERR, "Nginx is not running!", errLog))
         else:
             messages.append(LogMessage(LOG_LVL_INFO, "Nginx is healthy"))
@@ -127,9 +139,13 @@ def check_all():
 
     return messages
 
-def main():
-    messages = check_all()
-    process_messages(messages)
+async def main():
+    try:
+        messages = check_all()
+        await process_messages(messages)
+    except Exception as err:
+        print(str(err))
+        sys.exit(1)      
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
