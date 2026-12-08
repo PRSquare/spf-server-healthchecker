@@ -1,9 +1,9 @@
-import asyncio
-import telegram
-from telegram.helpers import escape_markdown
-import subprocess
 import os
 import sys
+import asyncio
+import subprocess
+import telegram
+from telegram.helpers import escape_markdown
 
 JCTL_NO_ENTRIES = '-- No entries --'
 JCTL_STATUS_NO_MATCH = 1
@@ -25,7 +25,12 @@ LOG_LVL_STR = {
 }
 
 PASS_LOGS = LOG_LVL_INFO
-
+try:
+    PASS_LOGS = int(os.environ["LOG_LVL"])
+except Exception as err:
+    print(str(err))
+    print('defaulting log level to INFO')
+    
 class LogMessage:
     def __init__(self, lvl, msg, log=''):
         self.lvl = lvl
