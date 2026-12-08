@@ -2,6 +2,7 @@ import subprocess
 import os
 
 JCTL_NO_ENTRIES = '-- No entries --'
+JCTL_STATUS_NO_MATCH = 1
 
 # BOT_TOKEN = os.environ["BOT_TOKEN"]
 # NOTIFIER_BOT_TOKEN = os.environ["NOTIFIER_BOT_TOKEN"]
@@ -45,7 +46,7 @@ def logs(service, num_lines=10):
     
 def certbot_ceck_errors(num_lines=10):
     result = run("journalctl", "-S", "1 hour ago", "-g", "Failed", "-n", str(num_lines), "-u", "certbot")
-    if result.returncode != 0:
+    if result.returncode > JCTL_STATUS_NO_MATCH:
         raise RuntimeError(result.stderr)
     output = result.stdout.strip()
     if output == JCTL_NO_ENTRIES:
@@ -54,7 +55,7 @@ def certbot_ceck_errors(num_lines=10):
 
 def nginx_ceck_errors(num_lines=10):
     result = run("journalctl", "-S", "1 hour ago", "-g", "error", "-g", "warning", "-n", str(num_lines), "-u", "nginx")
-    if result.returncode != 0:
+    if result.returncode > JCTL_STATUS_NO_MATCH:
         raise RuntimeError(result.stderr)
     output = result.stdout.strip()
     if output == JCTL_NO_ENTRIES:
@@ -63,7 +64,7 @@ def nginx_ceck_errors(num_lines=10):
 
 def danted_ceck_errors(num_lines=10):
     result = run("journalctl", "-S", "1 hour ago", "-g", "error", "-g", "warning", "-n", str(num_lines), "-u", "danted")
-    if result.returncode != 0:
+    if result.returncode > JCTL_STATUS_NO_MATCH:
         raise RuntimeError(result.stderr)
     output = result.stdout.strip()
     if output == JCTL_NO_ENTRIES:
